@@ -15,11 +15,11 @@ import { useToday } from "@/lib/useToday";
 import { sessionDate } from "@/sync/applyEdit";
 import { useData } from "@/sync/react";
 import {
-  activePlayerIds,
   activeUsers,
   matchesBySession,
   orderedMatches,
   ratings,
+  regularPlayerIds,
   sessionsByDate,
   usersById,
 } from "@/sync/selectors";
@@ -34,7 +34,7 @@ export function HomeScreen() {
   const users = usersById(data);
   const matches = orderedMatches(data);
   const sessionMatches = matchesBySession(data);
-  const active = activePlayerIds(data);
+  const regulars = regularPlayerIds(data);
   const { stats, byMatch } = ratings(data);
 
   // Today's session moves from upcoming to history once a match is logged.
@@ -51,8 +51,8 @@ export function HomeScreen() {
     )
     .slice(0, UPCOMING_GAMES_SHOWN);
 
-  // Lapsed players drop off the board; you always stay on your own.
-  const ranked = activeUsers(data).filter((user) => active.has(user.id) || user.id === userId);
+  // Only regulars are on the board; you always stay on your own.
+  const ranked = activeUsers(data).filter((user) => regulars.has(user.id) || user.id === userId);
   const leaderboard = rankPlayers(ranked, stats).map((entry) => ({
     ...entry,
     isMe: entry.id === userId,
@@ -61,8 +61,8 @@ export function HomeScreen() {
   const currentStats = statsFor(stats, userId);
   const currentRank = leaderboard.find((entry) => entry.isMe)?.rank ?? null;
 
-  const teammate = bestTeammate(matches, userId, active);
-  const opponent = toughestOpponent(matches, userId, active);
+  const teammate = bestTeammate(matches, userId, regulars);
+  const opponent = toughestOpponent(matches, userId, regulars);
 
   return (
     <main className="shell">

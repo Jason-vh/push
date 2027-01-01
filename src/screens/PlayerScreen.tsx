@@ -23,11 +23,13 @@ import { NotFoundScreen } from "@/screens/NotFoundScreen";
 import { sessionDate } from "@/sync/applyEdit";
 import { useData } from "@/sync/react";
 import {
-  activePlayerIds,
+  REGULAR_SESSIONS,
+  REGULAR_WINDOW_MONTHS,
   activeUsers,
   matchesBySession,
   orderedMatches,
   ratings,
+  regularPlayerIds,
   sessionsByDate,
   usersById as usersByIdOf,
 } from "@/sync/selectors";
@@ -46,7 +48,7 @@ export function PlayerScreen({ id }: { id: string }) {
   const isMe = player.id === data.me.id;
   const matches = orderedMatches(data);
   const sessionMatches = matchesBySession(data);
-  const active = activePlayerIds(data);
+  const regulars = regularPlayerIds(data);
   const { stats, byMatch } = ratings(data);
   const attended = sessionsByDate(data).filter(
     (session) => sessionDate(session) <= today && session.playerIds.includes(player.id),
@@ -56,10 +58,10 @@ export function PlayerScreen({ id }: { id: string }) {
   const lastPlayedOn = sessions[0] ? sessionDate(sessions[0]) : null;
 
   const playerStats = statsFor(stats, player.id);
-  const isActive = active.has(player.id);
-  const rank = isActive
+  const isRegular = regulars.has(player.id);
+  const rank = isRegular
     ? (rankPlayers(
-        activeUsers(data).filter((user) => active.has(user.id)),
+        activeUsers(data).filter((user) => regulars.has(user.id)),
         stats,
       ).find((entry) => entry.id === player.id)?.rank ?? null)
     : null;
@@ -70,10 +72,10 @@ export function PlayerScreen({ id }: { id: string }) {
   const played = playerStats.wins + playerStats.losses;
   const winRate = played === 0 ? 0 : Math.round((playerStats.wins * 100) / played);
 
-  const teammate = bestTeammate(matches, player.id, active);
-  const opponent = toughestOpponent(matches, player.id, active);
-  const partners = partnerRecords(matches, player.id, active).slice(0, PAIRS_SHOWN);
-  const opponents = opponentRecords(matches, player.id, active).slice(0, PAIRS_SHOWN);
+  const teammate = bestTeammate(matches, player.id, regulars);
+  const opponent = toughestOpponent(matches, player.id, regulars);
+  const partners = partnerRecords(matches, player.id, regulars).slice(0, PAIRS_SHOWN);
+  const opponents = opponentRecords(matches, player.id, regulars).slice(0, PAIRS_SHOWN);
 
   return (
     <main className="shell">
@@ -92,14 +94,13 @@ export function PlayerScreen({ id }: { id: string }) {
           <div className="hero-label">{isMe ? "YOUR RATING" : "RATING"}</div>
           <div className="hero-rating">{displayRating(playerStats.rating)}</div>
         </div>
-        <div className="hero-rank">
-          {rank ? `Rank #${rank}` : isActive ? "Unranked" : "Inactive"}
-        </div>
+        <div className="hero-rank">{rank ? `Rank #${rank}` : "Unranked"}</div>
       </div>
 
-      {isActive ? null : (
+      {isRegular ? null : (
         <p className="profile-note">
-          Hidden from the leaderboard and stats until {isMe ? "you play" : "they play"} again.
+          {isMe ? "You" : "They"}&apos;ll show on the leaderboard after playing {REGULAR_SESSIONS}{" "}
+          sessions within {REGULAR_WINDOW_MONTHS} months.
         </p>
       )}
 

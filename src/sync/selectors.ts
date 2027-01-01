@@ -3,7 +3,8 @@ import { computeRatings, type RatingsResult } from "@/lib/ratings";
 import { sessionDate } from "@/sync/applyEdit";
 import type { Snapshot, SyncMatch, SyncSession, SyncUser } from "@/sync/protocol";
 
-const ACTIVE_WINDOW_MONTHS = 1;
+export const REGULAR_SESSIONS = 3;
+export const REGULAR_WINDOW_MONTHS = 6;
 const VENUE_SUGGESTION_COUNT = 2;
 
 /** Snapshots never change in place, so what's worked out from one holds for as long as it's around. */
@@ -58,15 +59,31 @@ export const orderedMatches = perSnapshot((data) => {
 
 export const ratings = perSnapshot((data): RatingsResult => computeRatings(orderedMatches(data)));
 
-/** Ids of players who attended a session recently; the others are hidden from stats. */
-export function activePlayerIds(data: Snapshot, now = new Date()) {
+/**
+ * Ids of players who play often enough to show on the leaderboard and in stats. It's about how often rather
+ * than how recently, so regulars stay through a break and one-off guests never show up.
+ */
+export function regularPlayerIds(data: Snapshot, now = new Date()) {
   const cutoff = new Date(now);
-  cutoff.setMonth(cutoff.getMonth() - ACTIVE_WINDOW_MONTHS);
+  cutoff.setMonth(cutoff.getMonth() - REGULAR_WINDOW_MONTHS);
   const since = cutoff.toISOString();
+
+  const sessionCounts = new Map<string, number>();
+  for (const session of data.sessions) {
+    if (session.playedAt < since) continue;
+    const matches = matchesBySession(data).get(session.id) ?? [];
+    const playerIds = new Set(
+      matches.flatMap((match) => [
+        match.teamAPlayer1Id,
+        match.teamAPlayer2Id,
+        match.teamBPlayer1Id,
+        match.teamBPlayer2Id,
+      ]),
+    );
+    for (const id of playerIds) sessionCounts.set(id, (sessionCounts.get(id) ?? 0) + 1);
+  }
   return new Set(
-    data.sessions
-      .filter((session) => session.playedAt >= since)
-      .flatMap((session) => session.playerIds),
+    [...sessionCounts].filter(([, count]) => count >= REGULAR_SESSIONS).map(([id]) => id),
   );
 }
 
