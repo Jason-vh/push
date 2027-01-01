@@ -1,12 +1,16 @@
 import { Prisma } from "@prisma/client";
 import { Hono } from "hono";
+import { streamSSE } from "hono/streaming";
 import { z } from "zod";
 import { auth } from "@/server/auth";
+import { announceChange, onChange } from "@/server/changes";
 import { prisma } from "@/server/db";
 import { schedulePlayerInvites } from "@/server/invites/sync";
 import { getCurrentUser } from "@/server/session";
 import { lockSync, sync } from "@/server/sync";
 import { syncRequestSchema } from "@/sync/protocol";
+
+const KEEP_ALIVE_MS = 25_000;
 
 const profileSchema = z.object({
   email: z
@@ -42,6 +46,22 @@ app.post("/sync", async (c) => {
   return c.json(await sync(user, request));
 });
 
+/** Says when something changed; devices then fetch it with a sync. */
+app.get("/changes", async (c) => {
+  const user = await getCurrentUser(c);
+  if (!user) return c.json({ error: "Unauthorized" }, 401);
+
+  return streamSSE(c, async (stream) => {
+    const send = (event: string) => void stream.writeSSE({ event, data: "" });
+    const stopListening = onChange(() => send("change"));
+    // Proxies close a connection that stays quiet.
+    const keepAlive = setInterval(() => send("ping"), KEEP_ALIVE_MS);
+    await new Promise<void>((resolve) => stream.onAbort(resolve));
+    clearInterval(keepAlive);
+    stopListening();
+  });
+});
+
 app.patch("/profile", async (c) => {
   const user = await getCurrentUser(c);
   if (!user) return c.json({ error: "Unauthorized" }, 401);
@@ -59,6 +79,7 @@ app.patch("/profile", async (c) => {
       }
       throw error;
     }
+    announceChange();
     await schedulePlayerInvites(user.id);
   }
   return c.json({ email });

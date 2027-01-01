@@ -23,6 +23,31 @@ async function exclusively(work: () => Promise<void>) {
   else await work();
 }
 
+/** Hears about other people's changes while the app is on screen. The regular check covers any it misses. */
+function listenForChanges(engine: Engine) {
+  let source: EventSource | null = null;
+  const update = () => {
+    const shouldListen = document.visibilityState === "visible" && engine.getState().data !== null;
+    if (!shouldListen) {
+      source?.close();
+      source = null;
+    } else if (!source || source.readyState === EventSource.CLOSED) {
+      source = new EventSource("/api/changes");
+      source.addEventListener("change", () => void engine.sync());
+    }
+  };
+  document.addEventListener("visibilitychange", update);
+  // Rather than wait for the browser to try again by itself.
+  window.addEventListener("online", () => {
+    source?.close();
+    update();
+  });
+  // Also opens it again after the server refused, during a deployment for example.
+  window.setInterval(update, CHECK_INTERVAL_MS);
+  engine.subscribe(update);
+  update();
+}
+
 /** Loads this device's data and keeps it up to date for as long as the app is open. */
 export async function startSync(): Promise<Engine> {
   const tabs = new BroadcastChannel("push-sync");
@@ -47,6 +72,7 @@ export async function startSync(): Promise<Engine> {
   window.addEventListener("online", syncIfVisible);
   window.setInterval(syncIfVisible, CHECK_INTERVAL_MS);
 
+  listenForChanges(engine);
   void engine.sync();
   // Asks the browser not to clear the data, which may include edits that haven't been sent.
   void navigator.storage?.persist?.();

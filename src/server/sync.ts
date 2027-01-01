@@ -1,5 +1,6 @@
 import { Prisma, Team } from "@prisma/client";
 import { z } from "zod";
+import { announceChange } from "@/server/changes";
 import { prisma } from "@/server/db";
 import { scheduleInvites } from "@/server/invites/sync";
 import { addDays, dateFromKey, keyFromDate, todayKey } from "@/lib/keenDays";
@@ -307,6 +308,7 @@ export async function sync(
 ): Promise<SyncResponse> {
   const results: EditResult[] = [];
   for (const { id, edit } of request.edits) results.push(await applyOnce(user, id, edit));
+  if (results.some((result) => result.error === null)) announceChange();
   return {
     format: SNAPSHOT_FORMAT,
     results,

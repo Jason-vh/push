@@ -8,6 +8,7 @@ import {
 } from "@simplewebauthn/server";
 import { Hono } from "hono";
 import { z } from "zod";
+import { announceChange } from "@/server/changes";
 import { expectedOrigin, rpID, rpName } from "@/server/config";
 import { prisma } from "@/server/db";
 import { clearSession, createSession } from "@/server/session";
@@ -91,6 +92,7 @@ auth.post("/register/verify", async (c) => {
     return created;
   });
 
+  announceChange();
   await createSession(c, user.id);
 
   return c.json({ userId: user.id });
