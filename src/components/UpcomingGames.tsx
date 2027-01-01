@@ -1,11 +1,11 @@
-import Image from "next/image";
-import Link from "next/link";
+import { Link } from "wouter";
 import { Avatar } from "@/components/Avatar";
-import { endTime, formatDate, keyFromDate } from "@/lib/keenDays";
+import { endTime, formatDate } from "@/lib/keenDays";
 
 export type UpcomingGame = {
   id: string;
-  playedAt: Date;
+  /** "YYYY-MM-DD" */
+  date: string;
   venue: string | null;
   startTime: string | null;
   durationMinutes: number | null;
@@ -26,7 +26,7 @@ export function UpcomingGames({ games }: { games: UpcomingGame[] }) {
 
       {games.length === 0 ? (
         <Link className="keen-empty upcoming-empty" href="/calendar">
-          <Image src="/empty-court.webp" alt="" width={190} height={125} />
+          <img src="/empty-court.webp" alt="" width={190} height={125} />
           <strong>Nothing booked yet</strong>
           <span>Pick a day you can play and others can join</span>
         </Link>
@@ -42,14 +42,13 @@ export function UpcomingGames({ games }: { games: UpcomingGame[] }) {
 }
 
 function UpcomingRow({ game, isNext }: { game: UpcomingGame; isNext: boolean }) {
-  const date = keyFromDate(game.playedAt);
   const details = [timeRange(game), game.court].filter(Boolean).join(" · ");
 
   return (
     <Link className="upcoming-row" href={`/sessions/${game.id}`}>
       <div className="session-date">
-        <span className="dow">{formatDate(date, { weekday: "short" })}</span>
-        <span className="day">{formatDate(date, { day: "numeric" })}</span>
+        <span className="dow">{formatDate(game.date, { weekday: "short" })}</span>
+        <span className="day">{formatDate(game.date, { day: "numeric" })}</span>
       </div>
       <div className="upcoming-main">
         {isNext ? <div className="upcoming-label">Next game</div> : null}

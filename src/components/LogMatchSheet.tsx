@@ -1,15 +1,12 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/Avatar";
 import { MAX_SCORE, winnerFromScore } from "@/lib/matchInput";
+import { useEdit } from "@/sync/react";
 
 type Attendee = { id: string; name: string };
 type Team = "A" | "B";
 type SlotKey = "a1" | "a2" | "b1" | "b2";
 type Slots = Record<SlotKey, string>;
-type Status = "idle" | "saving" | "deleting";
 
 const CLOSE_ANIMATION_MS = 280;
 const DELETE_CONFIRM_MS = 4000;
@@ -66,19 +63,17 @@ export function LogMatchSheet({
   onClose: () => void;
   match?: EditingMatch;
 }) {
-  const router = useRouter();
+  const edit = useEdit();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [slots, setSlots] = useState<Slots>(EMPTY_SLOTS);
   const [scoreA, setScoreA] = useState("");
   const [scoreB, setScoreB] = useState("");
-  const [status, setStatus] = useState<Status>("idle");
-  const [error, setError] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const confirmTimeoutRef = useRef<number | null>(null);
   const scoreBRef = useRef<HTMLInputElement>(null);
   // Blur-triggered auto-save can race the save button's click; a ref settles it.
-  const savingRef = useRef(false);
+  const savedRef = useRef(false);
   const isEditing = Boolean(match);
 
   useEffect(() => {
@@ -88,9 +83,7 @@ export function LogMatchSheet({
       setSlots(match ? slotsFromMatch(match) : EMPTY_SLOTS);
       setScoreA(scoreText(match?.teamAScore));
       setScoreB(scoreText(match?.teamBScore));
-      savingRef.current = false;
-      setStatus("idle");
-      setError(null);
+      savedRef.current = false;
       setClosing(false);
       setConfirmingDelete(false);
       dialog.showModal();
@@ -114,7 +107,6 @@ export function LogMatchSheet({
     const dialog = dialogRef.current;
     if (!dialog || !open) return;
     const onBackdropClick = (event: MouseEvent) => {
-      if (status !== "idle") return;
       // The browser dispatches click events on the dialog element when
       // the user clicks the backdrop (outside the inner content rect).
       const rect = dialog.getBoundingClientRect();
@@ -127,7 +119,7 @@ export function LogMatchSheet({
     };
     dialog.addEventListener("click", onBackdropClick);
     return () => dialog.removeEventListener("click", onBackdropClick);
-  }, [open, status, onClose]);
+  }, [open, onClose]);
 
   const attendeeById = new Map(attendees.map((a) => [a.id, a]));
   const assignedIds = new Set(Object.values(slots).filter(Boolean));
@@ -135,7 +127,6 @@ export function LogMatchSheet({
   const placedCount = SLOT_ORDER.filter((k) => slots[k]).length;
   const ready = placedCount === 4;
   const nextEmpty = SLOT_ORDER.find((k) => !slots[k]) ?? null;
-  const busy = status !== "idle";
 
   const teamAScore = scoreA === "" ? null : Number(scoreA);
   const teamBScore = scoreB === "" ? null : Number(scoreB);
@@ -146,55 +137,36 @@ export function LogMatchSheet({
   const canSave = ready && winner !== null;
 
   function placeOnBench(attendeeId: string) {
-    if (busy || !nextEmpty) return;
+    if (!nextEmpty) return;
     setSlots({ ...slots, [nextEmpty]: attendeeId });
   }
 
   function clearSlot(slotKey: SlotKey) {
-    if (busy) return;
     setSlots({ ...slots, [slotKey]: "" });
   }
 
   function changeScore(raw: string, setScore: (value: string) => void) {
-    if (busy) return;
     setScore(raw.replace(/\D/g, "").slice(0, SCORE_DIGITS));
   }
 
-  async function save() {
-    if (savingRef.current || busy || !canSave) return;
-    savingRef.current = true;
-    setError(null);
-    setStatus("saving");
-    try {
-      const endpoint = match
-        ? `/api/sessions/${sessionId}/matches/${match.id}`
-        : `/api/sessions/${sessionId}/matches`;
-      const response = await fetch(endpoint, {
-        method: match ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          teamAPlayer1Id: slots.a1,
-          teamAPlayer2Id: slots.a2,
-          teamBPlayer1Id: slots.b1,
-          teamBPlayer2Id: slots.b2,
-          teamAScore,
-          teamBScore,
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Could not save match");
-      router.refresh();
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save match");
-      setStatus("idle");
-    } finally {
-      savingRef.current = false;
-    }
+  function save() {
+    if (savedRef.current || !canSave || teamAScore === null || teamBScore === null) return;
+    savedRef.current = true;
+    const input = {
+      teamAPlayer1Id: slots.a1,
+      teamAPlayer2Id: slots.a2,
+      teamBPlayer1Id: slots.b1,
+      teamBPlayer2Id: slots.b2,
+      teamAScore,
+      teamBScore,
+    };
+    if (match) edit({ type: "updateMatch", sessionId, matchId: match.id, match: input });
+    else edit({ type: "logMatch", sessionId, matchId: crypto.randomUUID(), match: input });
+    onClose();
   }
 
-  async function deleteMatch() {
-    if (busy || !match) return;
+  function deleteMatch() {
+    if (!match) return;
     if (!confirmingDelete) {
       setConfirmingDelete(true);
       if (confirmTimeoutRef.current) window.clearTimeout(confirmTimeoutRef.current);
@@ -208,21 +180,10 @@ export function LogMatchSheet({
       window.clearTimeout(confirmTimeoutRef.current);
       confirmTimeoutRef.current = null;
     }
-    setError(null);
-    setStatus("deleting");
-    try {
-      const response = await fetch(`/api/sessions/${sessionId}/matches/${match.id}`, {
-        method: "DELETE",
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Could not delete match");
-      router.refresh();
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete match");
-      setStatus("idle");
-      setConfirmingDelete(false);
-    }
+    // Closing the sheet can blur a score, which would save the match that was just deleted.
+    savedRef.current = true;
+    edit({ type: "deleteMatch", sessionId, matchId: match.id });
+    onClose();
   }
 
   const scoreHint = !ready
@@ -250,7 +211,7 @@ export function LogMatchSheet({
       onClose={onClose}
       onCancel={(event) => {
         event.preventDefault();
-        if (!busy) onClose();
+        onClose();
       }}
     >
       <div className="sheet-inner">
@@ -263,18 +224,10 @@ export function LogMatchSheet({
             <h2 className="sheet-title">{isEditing ? "Edit match" : "Set the teams"}</h2>
             <div className="sheet-sub">{scoreHint}</div>
           </div>
-          <button
-            type="button"
-            className="sheet-close"
-            aria-label="Close"
-            onClick={onClose}
-            disabled={busy}
-          >
+          <button type="button" className="sheet-close" aria-label="Close" onClick={onClose}>
             ×
           </button>
         </div>
-
-        {error ? <div className="error sheet-error">{error}</div> : null}
 
         <div className="court-wrap">
           <div className="court-team-labels">
@@ -302,7 +255,7 @@ export function LogMatchSheet({
                       ? `Remove ${attendee.name} from slot ${SLOT_NUMBERS[key]}`
                       : `Slot ${SLOT_NUMBERS[key]} empty`
                   }
-                  disabled={!attendee || busy}
+                  disabled={!attendee}
                 >
                   {attendee ? (
                     <>
@@ -331,7 +284,7 @@ export function LogMatchSheet({
                   type="button"
                   className="bench-chip"
                   onClick={() => placeOnBench(player.id)}
-                  disabled={ready || busy}
+                  disabled={ready}
                 >
                   <Avatar name={player.name} size={22} />
                   {firstName(player.name)}
@@ -352,7 +305,6 @@ export function LogMatchSheet({
                 onEnter={() => scoreBRef.current?.focus()}
                 onBlur={save}
                 leading={winner === "A"}
-                disabled={busy}
                 enterKeyHint="next"
               />
               <span className="score-dash" aria-hidden>
@@ -366,17 +318,14 @@ export function LogMatchSheet({
                 onEnter={() => scoreBRef.current?.blur()}
                 onBlur={save}
                 leading={winner === "B"}
-                disabled={busy}
                 enterKeyHint="done"
                 inputRef={scoreBRef}
               />
             </div>
-            <button type="button" className="score-save" onClick={save} disabled={!canSave || busy}>
-              {status === "saving"
-                ? "Saving…"
-                : winner
-                  ? `Save · Team ${winner} wins ${teamAScore}–${teamBScore}`
-                  : "Enter both scores"}
+            <button type="button" className="score-save" onClick={save} disabled={!canSave}>
+              {winner
+                ? `Save · Team ${winner} wins ${teamAScore}–${teamBScore}`
+                : "Enter both scores"}
             </button>
           </>
         ) : null}
@@ -386,13 +335,8 @@ export function LogMatchSheet({
             type="button"
             className={`sheet-delete${confirmingDelete ? " is-confirming" : ""}`}
             onClick={deleteMatch}
-            disabled={busy}
           >
-            {status === "deleting"
-              ? "Deleting…"
-              : confirmingDelete
-                ? "Tap again to delete"
-                : "Delete match"}
+            {confirmingDelete ? "Tap again to delete" : "Delete match"}
           </button>
         ) : null}
       </div>
@@ -408,7 +352,6 @@ function ScoreField({
   onEnter,
   onBlur,
   leading,
-  disabled,
   enterKeyHint,
   inputRef,
 }: {
@@ -419,7 +362,6 @@ function ScoreField({
   onEnter: () => void;
   onBlur: () => void;
   leading: boolean;
-  disabled: boolean;
   enterKeyHint: "next" | "done";
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
@@ -448,7 +390,6 @@ function ScoreField({
           onEnter();
         }}
         onBlur={onBlur}
-        disabled={disabled}
         aria-label={`${label} score`}
       />
     </label>

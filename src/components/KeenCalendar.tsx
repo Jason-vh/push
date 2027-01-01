@@ -1,7 +1,5 @@
-"use client";
-
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { Link } from "wouter";
 import { KeenDayCell, PastDayCell } from "@/components/KeenDayCell";
 import { KeenDaySheet } from "@/components/KeenDaySheet";
 import {
@@ -21,14 +19,12 @@ export function KeenCalendar({
   days,
   today,
   userId,
-  userName,
   venueSuggestions,
   initialDate,
 }: {
   days: KeenDay[];
   today: string;
   userId: string;
-  userName: string;
   venueSuggestions: string[];
   initialDate: string | null;
 }) {
@@ -100,7 +96,6 @@ export function KeenCalendar({
       <div ref={sentinelRef} className="keen-sentinel" />
 
       <KeenDaySheet
-        userName={userName}
         day={openDate ? dayFor(openDate) : null}
         userId={userId}
         venueSuggestions={venueSuggestions}

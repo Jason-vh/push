@@ -1,7 +1,6 @@
 # syntax=docker/dockerfile:1.7
 FROM node:24-bookworm-slim AS base
 
-ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
 
 RUN apt-get update \
@@ -25,8 +24,7 @@ ENV PORT=3000
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
 COPY --from=deps /app/node_modules ./node_modules
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
+COPY --from=builder /app/dist ./dist
 
 EXPOSE 3000
 CMD ["npm", "start"]

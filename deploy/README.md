@@ -19,7 +19,7 @@ client
   -> vhtm-eu VM :8080
   -> Caddy (host-matched via apps/push/deploy/caddy.snippet)
   -> 127.0.0.1:3001
-  -> push app container (Next.js)
+  -> push app container (Hono, serving the API and the built app)
   -> shared Postgres on the apps-net Docker network (DB: push_padel)
 ```
 

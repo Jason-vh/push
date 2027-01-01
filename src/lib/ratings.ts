@@ -1,9 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
-import { unstable_cache } from "next/cache";
-import { prisma } from "@/lib/db";
 import { STARTING_RATING, displayRating, doublesEloDelta } from "@/lib/elo";
-
-export const RATINGS_CACHE_TAG = "ratings";
 
 export type Winner = "A" | "B";
 
@@ -310,32 +305,3 @@ export function toughestOpponent(
     return b.wins + b.losses - (a.wins + a.losses);
   })[0];
 }
-
-export async function loadAllMatchesOrdered(prisma: PrismaClient): Promise<MatchInput[]> {
-  const matches = await prisma.match.findMany({
-    where: { session: { deletedAt: null } },
-    orderBy: [{ session: { playedAt: "asc" } }, { orderIndex: "asc" }],
-    select: {
-      id: true,
-      teamAPlayer1Id: true,
-      teamAPlayer2Id: true,
-      teamBPlayer1Id: true,
-      teamBPlayer2Id: true,
-      winnerTeam: true,
-    },
-  });
-  return matches.map((match) => ({
-    id: match.id,
-    teamAPlayer1Id: match.teamAPlayer1Id,
-    teamAPlayer2Id: match.teamAPlayer2Id,
-    teamBPlayer1Id: match.teamBPlayer1Id,
-    teamBPlayer2Id: match.teamBPlayer2Id,
-    winnerTeam: match.winnerTeam as Winner,
-  }));
-}
-
-export const getCachedOrderedMatches = unstable_cache(
-  () => loadAllMatchesOrdered(prisma),
-  ["all-matches-ordered"],
-  { tags: [RATINGS_CACHE_TAG] },
-);

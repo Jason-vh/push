@@ -1,7 +1,7 @@
 import { Prisma, Team } from "@prisma/client";
 import { z } from "zod";
-import { prisma } from "@/lib/db";
-import { scheduleInvites } from "@/lib/invites/sync";
+import { prisma } from "@/server/db";
+import { scheduleInvites } from "@/server/invites/sync";
 import { addDays, dateFromKey, keyFromDate, todayKey } from "@/lib/keenDays";
 import { winnerFromScore, type MatchInputPayload } from "@/lib/matchInput";
 import {

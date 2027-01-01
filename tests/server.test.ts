@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, expect, test } from "vitest";
-import { prisma } from "@/lib/db";
+import { prisma } from "@/server/db";
 import { addDays, dateFromKey, todayKey } from "@/lib/keenDays";
 import { sync } from "@/server/sync";
 import { applyEdits } from "@/sync/applyEdit";

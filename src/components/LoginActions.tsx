@@ -1,27 +1,12 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "wouter";
 import { useState } from "react";
 import { startAuthentication } from "@simplewebauthn/browser";
-
-async function postJson(url: string, body: unknown) {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? "Something went wrong");
-  return data;
-}
-
-function isCanceledAuthDialog(error: unknown) {
-  if (!(error instanceof Error)) return false;
-  return error.name === "AbortError" || error.name === "NotAllowedError";
-}
+import { isCanceledAuthDialog, postJson } from "@/lib/authRequests";
+import { useEngine } from "@/sync/react";
 
 export function LoginActions() {
   const [mode, setMode] = useState<"idle" | "signin">("idle");
+  const engine = useEngine();
   const [error, setError] = useState<string | null>(null);
 
   async function signIn() {
@@ -30,7 +15,8 @@ export function LoginActions() {
     try {
       const { challengeId, options } = await postJson("/api/auth/login/options", {});
       const response = await startAuthentication({ optionsJSON: options });
-      await postJson("/api/auth/login/verify", { challengeId, response });
+      const { userId } = await postJson("/api/auth/login/verify", { challengeId, response });
+      await engine.switchTo(userId);
       window.location.href = "/";
     } catch (err) {
       if (!isCanceledAuthDialog(err)) {

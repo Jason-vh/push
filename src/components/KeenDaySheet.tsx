@@ -1,8 +1,5 @@
-"use client";
-
-import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "wouter";
 import { Avatar } from "@/components/Avatar";
 import { KeenBookingForm } from "@/components/KeenBookingForm";
 import { BookingTicket, PlusIcon, displayName } from "@/components/KeenParts";
@@ -17,6 +14,7 @@ import {
   type KeenPlayer,
   type KeenSession,
 } from "@/lib/keenDays";
+import { useEdit } from "@/sync/react";
 
 const CLOSE_ANIMATION_MS = 280;
 const STEP_RESIZE_MS = 300;
@@ -27,13 +25,11 @@ type StepDirection = "forward" | "back" | null;
 export function KeenDaySheet({
   day,
   userId,
-  userName,
   venueSuggestions,
   onClose,
 }: {
   day: KeenDay | null;
   userId: string;
-  userName: string;
   venueSuggestions: string[];
   onClose: () => void;
 }) {
@@ -132,7 +128,6 @@ export function KeenDaySheet({
                 key={shownDay.date}
                 day={shownDay}
                 userId={userId}
-                userName={userName}
                 onBook={(bookingDay) => goToStep({ name: "book", day: bookingDay }, "forward")}
                 onClose={onClose}
               />
@@ -153,54 +148,18 @@ export function KeenDaySheet({
 }
 
 function DayDetails({
-  day: savedDay,
+  day,
   userId,
-  userName,
   onBook,
   onClose,
 }: {
   day: KeenDay;
   userId: string;
-  userName: string;
   onBook: (day: KeenDay) => void;
   onClose: () => void;
 }) {
-  const router = useRouter();
-  const [, startRefresh] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const [wantKeen, setWantKeen] = useState<boolean | null>(null);
-  const [inFlight, setInFlight] = useState(0);
-  const queueRef = useRef(Promise.resolve());
-
-  // Requests run one after another so a quick join-then-leave or note edit lands in order.
-  function enqueue(method: "POST" | "DELETE" | "PATCH", body?: unknown) {
-    setError(null);
-    setInFlight((count) => count + 1);
-    queueRef.current = queueRef.current.then(async () => {
-      try {
-        const response = await fetch(`/api/keen/${savedDay.date}`, {
-          method,
-          headers: body ? { "Content-Type": "application/json" } : undefined,
-          body: body ? JSON.stringify(body) : undefined,
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error ?? "Could not save");
-        startRefresh(() => router.refresh());
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not save");
-        setWantKeen(null);
-      } finally {
-        setInFlight((count) => count - 1);
-      }
-    });
-  }
-
-  useEffect(() => {
-    if (wantKeen === null || inFlight > 0) return;
-    if (isKeen(savedDay, userId) === wantKeen) setWantKeen(null);
-  }, [savedDay, userId, wantKeen, inFlight]);
-
-  const day = wantKeen === null ? savedDay : withKeen(savedDay, userId, userName, wantKeen);
+  const edit = useEdit();
+  const [justJoined, setJustJoined] = useState(false);
   const status = dayStatus(day);
   const keen = isKeen(day, userId);
   const lineup = lineupOf(day);
@@ -209,20 +168,19 @@ function DayDetails({
   const session = day.session;
   const canChange = !session;
   const spotCount = session ? lineup.length : PLAYERS_PER_GAME;
-  const justJoined = wantKeen === true;
 
   function join() {
-    setWantKeen(true);
-    enqueue("POST");
+    setJustJoined(true);
+    edit({ type: "setKeen", date: day.date, keen: true });
   }
 
   function leave() {
-    setWantKeen(false);
-    enqueue("DELETE");
+    setJustJoined(false);
+    edit({ type: "setKeen", date: day.date, keen: false });
   }
 
   function saveNote(note: string) {
-    enqueue("PATCH", { note: note || null });
+    edit({ type: "setKeenNote", date: day.date, note: note || null });
   }
 
   return (
@@ -240,7 +198,6 @@ function DayDetails({
       </div>
 
       <div className="keen-sheet-body">
-        {error ? <div className="error keen-sheet-error">{error}</div> : null}
         {session ? <BookingTicket session={session} /> : null}
 
         {spotCount > 0 ? (
@@ -432,11 +389,4 @@ function NoteInput({
 function bookedBy(session: KeenSession, userId: string) {
   const booker = { userId: session.createdById, name: session.createdByName };
   return `Booked by ${displayName(booker, userId)}`;
-}
-
-function withKeen(day: KeenDay, userId: string, userName: string, keen: boolean): KeenDay {
-  const others = day.keen.filter((player) => player.userId !== userId);
-  if (!keen) return { ...day, keen: others };
-  const existing = day.keen.find((player) => player.userId === userId);
-  return { ...day, keen: [...others, existing ?? { userId, name: userName, note: null }] };
 }

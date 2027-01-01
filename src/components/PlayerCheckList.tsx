@@ -1,5 +1,3 @@
-"use client";
-
 import { Avatar } from "@/components/Avatar";
 
 type KnownUser = { id: string; name: string };
@@ -7,20 +5,19 @@ type KnownUser = { id: string; name: string };
 export function PlayerCheckList({
   knownUsers,
   value,
-  onChange,
+  onToggle,
   lockedUserIds,
 }: {
   knownUsers: KnownUser[];
   value: string[];
-  onChange: (userIds: string[]) => void;
+  onToggle: (userId: string, isSelected: boolean) => void;
   lockedUserIds?: Set<string>;
 }) {
   const selected = new Set(value);
 
   function toggle(userId: string) {
     if (lockedUserIds?.has(userId)) return;
-    if (selected.has(userId)) onChange(value.filter((id) => id !== userId));
-    else onChange([...value, userId]);
+    onToggle(userId, !selected.has(userId));
   }
 
   return (

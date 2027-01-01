@@ -1,11 +1,12 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { Link } from "wouter";
 import { Avatar } from "@/components/Avatar";
+import { useEngine } from "@/sync/react";
 
 export function AvatarMenu({ userId, name }: { userId: string; name: string }) {
   const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const engine = useEngine();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -16,6 +17,20 @@ export function AvatarMenu({ userId, name }: { userId: string; name: string }) {
     document.addEventListener("mousedown", onClick);
     return () => document.removeEventListener("mousedown", onClick);
   }, [open]);
+
+  async function logOut() {
+    setError(null);
+    try {
+      // Logging out clears this device, so anything still waiting has to reach the server first.
+      if (!(await engine.sync())) throw new Error("Couldn't reach the server");
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error("Couldn't log out");
+      await engine.switchTo(null);
+      window.location.href = "/";
+    } catch {
+      setError("Couldn't log out. Check your connection.");
+    }
+  }
 
   return (
     <div className="avatar-menu" ref={ref}>
@@ -37,15 +52,10 @@ export function AvatarMenu({ userId, name }: { userId: string; name: string }) {
           <Link href="/settings" onClick={() => setOpen(false)}>
             Settings
           </Link>
-          <button
-            type="button"
-            onClick={async () => {
-              await fetch("/api/auth/logout", { method: "POST" });
-              window.location.href = "/";
-            }}
-          >
+          <button type="button" onClick={logOut}>
             Log out
           </button>
+          {error ? <div className="error">{error}</div> : null}
         </div>
       ) : null}
     </div>

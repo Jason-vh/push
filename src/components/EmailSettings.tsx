@@ -1,8 +1,8 @@
-"use client";
-
 import { useState, type FormEvent } from "react";
+import { useEngine } from "@/sync/react";
 
 export function EmailSettings({ email }: { email: string | null }) {
+  const engine = useEngine();
   const [value, setValue] = useState(email ?? "");
   const [saved, setSaved] = useState(email ?? "");
   const [isSaving, setIsSaving] = useState(false);
@@ -23,10 +23,15 @@ export function EmailSettings({ email }: { email: string | null }) {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Could not save");
+      void engine.sync();
       setSaved(data.email ?? "");
       setValue(data.email ?? "");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save");
+      setError(
+        err instanceof Error && !(err instanceof TypeError)
+          ? err.message
+          : "Could not save. Check your connection.",
+      );
     } finally {
       setIsSaving(false);
     }

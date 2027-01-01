@@ -1,5 +1,3 @@
-"use client";
-
 import { useCallback, useState } from "react";
 import { ClockIcon, PinIcon } from "@/components/KeenParts";
 import { SessionEditSheet, type EditableSession } from "@/components/SessionEditSheet";

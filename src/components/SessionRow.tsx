@@ -1,24 +1,24 @@
-import Link from "next/link";
+import { Link } from "wouter";
+import { formatDate } from "@/lib/keenDays";
 
 export function SessionRow({
   href,
-  playedAt,
+  date,
   venue,
   results,
   delta,
 }: {
   href: string;
-  playedAt: Date;
+  date: string;
   venue: string | null;
   results: { won: number; lost: number; total: number };
   delta: number;
 }) {
-  const { dow, day } = splitDate(playedAt);
   return (
     <Link className="session-row" href={href}>
       <div className="session-date">
-        <span className="dow">{dow}</span>
-        <span className="day">{day}</span>
+        <span className="dow">{formatDate(date, { weekday: "short" }).toUpperCase()}</span>
+        <span className="day">{formatDate(date, { day: "numeric" })}</span>
       </div>
       <div style={{ minWidth: 0 }}>
         <div className="session-meta-line">
@@ -56,12 +56,4 @@ export function DeltaPill({ value }: { value: number }) {
       {direction === "flat" ? "0" : abs}
     </span>
   );
-}
-
-function splitDate(date: Date) {
-  const formatter = new Intl.DateTimeFormat("en", { weekday: "short", day: "numeric" });
-  const parts = formatter.formatToParts(date);
-  const dow = parts.find((p) => p.type === "weekday")?.value.toUpperCase() ?? "";
-  const day = parts.find((p) => p.type === "day")?.value ?? "";
-  return { dow, day };
 }

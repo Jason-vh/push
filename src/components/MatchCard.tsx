@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { LogMatchSheet } from "@/components/LogMatchSheet";

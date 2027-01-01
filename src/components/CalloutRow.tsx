@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "wouter";
 import { Avatar } from "@/components/Avatar";
 import type { PairRecord } from "@/lib/ratings";
 

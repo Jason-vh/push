@@ -1,10 +1,8 @@
-"use client";
-
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { DurationPicker } from "@/components/DurationPicker";
 import { TimeInput } from "@/components/TimeInput";
 import { DEFAULT_DURATION, DEFAULT_START_TIME, formatDate, type KeenDay } from "@/lib/keenDays";
+import { useEdit } from "@/sync/react";
 
 export function KeenBookingForm({
   day,
@@ -17,44 +15,27 @@ export function KeenBookingForm({
   onBack: () => void;
   onClose: () => void;
 }) {
-  const router = useRouter();
+  const edit = useEdit();
   const [venue, setVenue] = useState("");
   const [startTime, setStartTime] = useState(DEFAULT_START_TIME);
   const [durationMinutes, setDurationMinutes] = useState(DEFAULT_DURATION);
   const [court, setCourt] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [refreshing, startRefresh] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const busy = saving || refreshing;
 
   const typedVenue = venueSuggestions.includes(venue) ? "" : venue;
   const canSave = venue.trim() !== "" && startTime !== "";
-  const saveLabel = busy ? "Saving…" : "Book";
 
-  async function save() {
-    if (!canSave || busy) return;
-    setError(null);
-    setSaving(true);
-    try {
-      const response = await fetch(`/api/keen/${day.date}/booking`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          venue: venue.trim(),
-          startTime,
-          durationMinutes,
-          court: court.trim() || null,
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error ?? "Could not save booking");
-      startRefresh(() => router.refresh());
-      onBack();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save booking");
-    } finally {
-      setSaving(false);
-    }
+  function save() {
+    if (!canSave) return;
+    edit({
+      type: "bookSession",
+      sessionId: crypto.randomUUID(),
+      date: day.date,
+      venue: venue.trim(),
+      startTime,
+      durationMinutes,
+      court: court.trim() || null,
+    });
+    onBack();
   }
 
   return (
@@ -72,8 +53,6 @@ export function KeenBookingForm({
       </div>
 
       <div className="keen-sheet-body keen-form">
-        {error ? <div className="error keen-sheet-error">{error}</div> : null}
-
         <div className="label">
           Where
           {venueSuggestions.length > 0 ? (
@@ -121,8 +100,8 @@ export function KeenBookingForm({
           <DurationPicker value={durationMinutes} onChange={setDurationMinutes} />
         </div>
 
-        <button type="button" className="btn full" onClick={save} disabled={!canSave || busy}>
-          {saveLabel}
+        <button type="button" className="btn full" onClick={save} disabled={!canSave}>
+          Book
         </button>
       </div>
     </>
