@@ -1,7 +1,7 @@
 import { Link, Redirect, Route, Switch } from "wouter";
 import { AvatarMenu } from "@/components/AvatarMenu";
 import { EditFailures } from "@/components/EditFailures";
-import { ScrollToTop } from "@/components/ScrollToTop";
+import { ScreenChanges } from "@/components/ScreenChanges";
 import { usersById } from "@/sync/selectors";
 import { useData, useEngine, useSyncState } from "@/sync/react";
 import { CalendarScreen } from "@/screens/CalendarScreen";
@@ -45,7 +45,7 @@ function SignedInApp() {
   const data = useData();
   return (
     <>
-      <ScrollToTop />
+      <ScreenChanges />
       <nav className="app-nav">
         <Link className="brand-link" href="/" aria-label="Dashboard">
           <div className="brand-blob">P</div>
