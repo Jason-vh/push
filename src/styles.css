@@ -119,33 +119,8 @@ a {
 
 .shell > *,
 .auth-editorial > * {
-  animation: page-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: page-rise 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.shell > *:nth-child(1) {
-  animation-delay: 0ms;
-}
-.shell > *:nth-child(2) {
-  animation-delay: 90ms;
-}
-.shell > *:nth-child(3) {
-  animation-delay: 180ms;
-}
-.shell > *:nth-child(4) {
-  animation-delay: 270ms;
-}
-.shell > *:nth-child(5) {
-  animation-delay: 360ms;
-}
-.shell > *:nth-child(6) {
-  animation-delay: 450ms;
-}
-.shell > *:nth-child(n + 7) {
-  animation-delay: 540ms;
-}
-/* No nth-child stagger for .auth-editorial — the brand mark lives in the
-   shared layout and stays mounted, while the page-level children should
-   fade in immediately on route change instead of inheriting a position
-   delay that depends on whether the brand mark is the 1st child. */
 
 @keyframes page-rise {
   from {
