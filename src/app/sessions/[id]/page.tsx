@@ -5,8 +5,8 @@ import { SessionHeader } from "@/components/SessionHeader";
 import { SessionMatches, type SessionMatchEntry } from "@/components/SessionMatches";
 import { SessionRatings, SessionStandings, YourSession } from "@/components/SessionStats";
 import { prisma } from "@/lib/db";
-import { loadVenueSuggestions, todayKey } from "@/lib/keen";
-import { dateFromKey, formatDate, keyFromDate } from "@/lib/keenDays";
+import { loadVenueSuggestions } from "@/lib/keen";
+import { dateFromKey, formatDate, keyFromDate, todayKey } from "@/lib/keenDays";
 import { computeRatings, getCachedOrderedMatches, type Winner } from "@/lib/ratings";
 import { getCurrentUser } from "@/lib/session";
 import {

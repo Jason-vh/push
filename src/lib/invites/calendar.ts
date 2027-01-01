@@ -5,8 +5,8 @@ import ical, {
   ICalCalendarMethod,
   ICalEventStatus,
 } from "ical-generator";
-import { appTimeZone, appUrl, inviteSender, rpID, rpName } from "@/lib/config";
-import { DEFAULT_DURATION, keyFromDate } from "@/lib/keenDays";
+import { appUrl, inviteSender, rpID, rpName } from "@/lib/config";
+import { DEFAULT_DURATION, appTimeZone, keyFromDate } from "@/lib/keenDays";
 import { zonedTimeToUtc } from "@/lib/zonedTime";
 
 export type InviteSession = {

@@ -1,17 +1,7 @@
-import { appTimeZone } from "@/lib/config";
 import { prisma } from "@/lib/db";
 import { addDays, dateFromKey, emptyDay, keyFromDate, type KeenDay } from "@/lib/keenDays";
 
 const VENUE_SUGGESTION_COUNT = 2;
-
-export function todayKey() {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: appTimeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-}
 
 export async function loadKeenDays(fromDate: string): Promise<KeenDay[]> {
   const from = dateFromKey(fromDate);

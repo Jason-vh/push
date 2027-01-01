@@ -1,3 +1,4 @@
+export const appTimeZone = "Europe/Amsterdam";
 export const PLAYERS_PER_GAME = 4;
 export const BOOKING_DURATIONS = [60, 90, 120] as const;
 export const DEFAULT_START_TIME = "19:30";
@@ -57,6 +58,15 @@ export function benchOf(day: KeenDay): KeenPlayer[] {
 
 export function emptyDay(date: string): KeenDay {
   return { date, keen: [], session: null };
+}
+
+export function todayKey() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: appTimeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
 
 // Dates are calendar days ("YYYY-MM-DD"), so all arithmetic happens in UTC to stay timezone-free.

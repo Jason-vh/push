@@ -9,8 +9,7 @@ import {
 } from "@/lib/invites/calendar";
 import { FastmailSender, MaybeSentError } from "@/lib/invites/fastmail";
 import { composeInvite, type Invite } from "@/lib/invites/message";
-import { todayKey } from "@/lib/keen";
-import { addDays, dateFromKey } from "@/lib/keenDays";
+import { addDays, dateFromKey, todayKey } from "@/lib/keenDays";
 
 // The edit sheet saves every field as it changes, so wait for a session to settle before telling anyone.
 const SETTLE_MS = 2 * 60_000;

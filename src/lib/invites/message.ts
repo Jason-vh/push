@@ -1,5 +1,6 @@
 import { createTransport } from "nodemailer";
-import { appTimeZone, inviteSender } from "@/lib/config";
+import { inviteSender } from "@/lib/config";
+import { appTimeZone } from "@/lib/keenDays";
 import {
   calendarInvite,
   sessionEnd,

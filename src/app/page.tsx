@@ -7,8 +7,7 @@ import { UpcomingGames } from "@/components/UpcomingGames";
 import { loadActivePlayerIds } from "@/lib/activity";
 import { prisma } from "@/lib/db";
 import { displayRating } from "@/lib/elo";
-import { todayKey } from "@/lib/keen";
-import { dateFromKey } from "@/lib/keenDays";
+import { dateFromKey, todayKey } from "@/lib/keenDays";
 import {
   bestTeammate,
   computeRatings,

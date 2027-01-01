@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { scheduleInvites } from "@/lib/invites/sync";
-import { findSessionOn, todayKey } from "@/lib/keen";
-import { dateFromKey, isValidDateKey } from "@/lib/keenDays";
+import { findSessionOn } from "@/lib/keen";
+import { dateFromKey, isValidDateKey, todayKey } from "@/lib/keenDays";
 import { courtSchema, durationSchema, startTimeSchema } from "@/lib/sessionDetails";
 import { getCurrentUser } from "@/lib/session";
 

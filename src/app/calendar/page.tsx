@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { KeenCalendar } from "@/components/KeenCalendar";
-import { loadKeenDays, loadVenueSuggestions, todayKey } from "@/lib/keen";
-import { isValidDateKey } from "@/lib/keenDays";
+import { loadKeenDays, loadVenueSuggestions } from "@/lib/keen";
+import { isValidDateKey, todayKey } from "@/lib/keenDays";
 import { getCurrentUser } from "@/lib/session";
 
 export default async function CalendarPage({

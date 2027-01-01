@@ -24,8 +24,7 @@ import {
   type PairRecord,
   type Winner,
 } from "@/lib/ratings";
-import { todayKey } from "@/lib/keen";
-import { addDays, dateFromKey } from "@/lib/keenDays";
+import { addDays, dateFromKey, todayKey } from "@/lib/keenDays";
 import { getCurrentUser } from "@/lib/session";
 
 const PAIRS_SHOWN = 3;

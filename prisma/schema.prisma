@@ -20,6 +20,7 @@ model User {
   challenges  AuthChallenge[]
   createdGameSessions GameSession[] @relation("CreatedGameSessions")
   availabilities      Availability[]
+  appliedEdits        AppliedEdit[]
 
   sessionPlayers SessionPlayer[]
   teamA1Matches  Match[] @relation("TeamA1")
@@ -108,6 +109,20 @@ model Availability {
 
   @@unique([userId, date])
   @@index([date])
+}
+
+/// One row. Triggers raise the version with every change to synced data (see the 0013_sync migration).
+model SyncState {
+  id      Int @id @default(1)
+  version Int @default(1)
+}
+
+model AppliedEdit {
+  id        String   @id
+  userId    String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model WebAuthnCredential {
