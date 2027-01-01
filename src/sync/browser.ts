@@ -1,3 +1,4 @@
+import { checkForNewRelease } from "@/serviceWorker";
 import { SignedOutError, createEngine, type Engine } from "@/sync/engine";
 import type { SyncRequest, SyncResponse } from "@/sync/protocol";
 import { openStorage } from "@/sync/storage";
@@ -30,6 +31,7 @@ export async function startSync(): Promise<Engine> {
     send,
     exclusively,
     announce: () => tabs.postMessage("changed"),
+    onOutdated: checkForNewRelease,
   });
   await engine.load();
 

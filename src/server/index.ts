@@ -1,6 +1,7 @@
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
+import { compress } from "hono/compress";
 import { app } from "@/server/app";
 import { startInvites } from "@/server/invites/sync";
 
@@ -8,6 +9,7 @@ const CLIENT_DIR = "dist/client";
 const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
 
 const server = new Hono();
+server.use(compress());
 server.route("/", app);
 
 server.use("*", async (c, next) => {

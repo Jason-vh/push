@@ -73,6 +73,7 @@ Every screen reads from a copy of the data on the device, and every edit shows r
 - Each edit has an id, and the server remembers the ones it applied, so sending one again is safe.
 - When the server rejects an edit, it's undone on the device and the person sees why.
 - Edits can wait on a phone for weeks, so the server has to keep accepting the edits in `src/sync/protocol.ts` as they are. When the shape of a snapshot changes, raise `SNAPSHOT_FORMAT`.
+- A service worker (`src/serviceWorker.ts`) lets the app open without a connection. It also means that going back to a release from before it needs a service worker that removes this one: deploy once with `selfDestroying: true` in `vite.config.ts` first.
 - Logging in and out, registering and changing your email need a connection.
 
 ## Calendar invites
